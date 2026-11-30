@@ -1,0 +1,29 @@
+# AgentReliabilityLab (ARL)
+
+> Deterministic, offline agent evaluation & benchmark reproducibility platform: `bench-audit` (pinned-commit LongMemEval / LoCoMo / RAG reproducibility auditing), step-level RLVR verifiers, binary judge calibration (Cohen's kappa + Rogan-Gladen), Inspect AI JSONL export, and 92 deterministic agent evaluation scenarios.
+
+## Quick Start (30 Seconds)
+
+- Install: `uv sync`
+- Audit benchmark JSONL runs:
+  `uv run bench-audit --manifest benchmarks/audit_fixtures/manifest.json --out-md benchmarks/bench_audit_sample_report.md --out-csv benchmarks/bench_audit_sample_report.csv`
+- Or audit a single pinned-commit JSONL file:
+  `uv run arl bench-audit run.jsonl --expected-count 500 --claimed-score 0.82 --commit <sha> --fail-on-issue`
+- Run deterministic eval suite: `uv run arl eval suites/ci.yaml`
+- Export Inspect AI dataset: `uv run arl export-inspect suites/full.yaml --output inspect-tasks.jsonl`
+- Run full quality checks: `uv run ruff check src tests examples && uv run mypy && uv run python -m pytest tests -q`
+
+## Key Modules
+
+- `src/arl/bench_audit.py`: Pinned-commit JSONL parser (`longmemeval`, `locomo`, `generic`), denominator integrity auditor (catches silently dropped/errored samples & duplicate IDs), Wilson 95% CIs, paired bootstrap 95% CIs + two-sided p-value + McNemar discordant counts, exact tokens/latency/cost per passed item, and Markdown/JSON/CSV diff report emitters.
+- `src/arl/core/rlvr.py`: Step-level programmatic RLVR verifier.
+- `src/arl/evaluation/calibration.py`: Binary judge calibration (`calibrate`, `rogan_gladen`).
+- `src/arl/evaluation/aggregates.py` & `src/arl/evaluation/metrics.py`: Deterministic Wilson 95% CIs, `pass@k` / `pass^k`, and Pareto frontier computation.
+- `src/arl/cli.py`: `arl` CLI (`eval`, `compare`, `bench-audit`, `export-inspect`, `demo`, `serve`, `mcp-serve`).
+
+## Benchmarks & Sample Audit Outputs
+
+- `benchmarks/bench_audit_sample_report.md`: Reproducibility Diff Report across LongMemEval-S, LoCoMo-10, and paired AgentMemory-RAG-64 fixtures.
+- `benchmarks/bench_audit_sample_report.csv`: Machine-readable CSV summary comparing claimed vs reproduced scores.
+- `benchmarks/audit_fixtures/`: Deterministic multi-schema JSONL fixtures and manifest (`manifest.json`).
+- `benchmarks/RESULTS.md`: Full Wave 5 offline evaluation (92/92 scenarios, 276/276 guarded trials, 0.644 ms p50, 34.763 ms p95) and judge calibration report.

@@ -20,7 +20,42 @@ Task → Agent adapter → Tool calls → Fault injection → Trace recorder
      → Deterministic evaluators → Metrics (95% CIs) → Regression gates → Reports / dashboard
 ```
 
-- Python 3.12+ · Pydantic v2 · asyncio · FastAPI · SQLite · OpenTelemetry · zero API keys required
+- Python 3.12+ · Pydantic v2 · asyncio · FastAPI · SQLite · OpenTelemetry · zero API keys required · [`llms.txt`](llms.txt)
+
+---
+
+## 30-Second Adoption: `bench-audit` (Independent Reproducibility Harness)
+
+Published agent and memory benchmarks frequently diverge under independent reproduction because timed-out or missing samples get silently excluded from the denominator, confidence intervals are omitted, or token/latency efficiency per passing sample is unreported.
+
+**`bench-audit`** (`arl bench-audit` or standalone `bench-audit`) is a constructive, zero-API-key reproducibility auditor for pinned-commit evaluation JSONL runs (`LongMemEval`, `LoCoMo`, and generic RAG / agent-memory schemas):
+
+- **Schema & denominator integrity audit** — catches silently dropped samples, excluded timeouts/errors, duplicate IDs, malformed JSONL lines, and computes exact `denominator_inflation_pp` (filtered vs. strict full-denominator scoring).
+- **Statistical confidence intervals** — computes Wilson 95% CIs, single-run bootstrap 95% CIs, and **paired bootstrap 95% CIs** (`delta_pp`, two-sided `p`-value, and McNemar discordant counts on aligned item IDs).
+- **Exact cost & latency per passed item** — reports `tokens_per_passed_item`, `p50`/`p95` latency, `latency_ms_per_passed_item`, and `cost_usd_per_passed_item` (never fabricated when absent).
+- **Machine-readable diffs** — emits Markdown, JSON, and CSV Reproducibility Diff Reports comparing `claimed_score` against `reproduced_score`.
+
+```bash
+uv sync
+
+# Run the bundled multi-schema audit suite (LongMemEval-S, LoCoMo-10, paired AgentMemory-RAG-64)
+uv run bench-audit --manifest benchmarks/audit_fixtures/manifest.json \
+  --out-md benchmarks/bench_audit_sample_report.md \
+  --out-csv benchmarks/bench_audit_sample_report.csv
+
+# Or audit any single pinned-commit JSONL evaluation file in CI
+uv run arl bench-audit run.jsonl --expected-count 500 --claimed-score 0.82 --commit <git-sha> --fail-on-issue
+```
+
+Sample output from [`benchmarks/bench_audit_sample_report.md`](benchmarks/bench_audit_sample_report.md) ([CSV](benchmarks/bench_audit_sample_report.csv)):
+
+| Run | Dataset | Schema | Claimed | Reported (filtered) | Reproduced (strict) | Delta | Wilson 95% CI | Tokens / Passed | Latency / Passed | Verdict |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `longmemeval_s_v04` | LongMemEval-S | `longmemeval` | 81.67% | 80.77% | **70.00%** (42/60) | -11.67 pp | [57.49%, 80.10%] | 9,857.1 | 2,534.3 ms | **INTEGRITY_FAILURE** |
+| `locomo_conv10_v12` | LoCoMo-10 | `locomo` | 76.00% | 74.00% | **74.00%** (37/50) | -2.00 pp | [60.45%, 84.13%] | 5,980.1 | 853.1 ms | **VERIFIED** |
+| `rag_memory_v2_vs_v1` | AgentMemory-RAG-64 | `generic` | 68.75% | 84.38% | **84.38%** (54/64) | +15.62 pp | [73.57%, 91.29%] | 3,618.6 | 598.1 ms | **DRIFT_DETECTED** |
+
+In `longmemeval_s_v04`, 4 silently dropped items and 4 timed-out items inflated the filtered denominator by **+10.77 pp** (`80.77%` reported vs. `70.00%` strict). In `rag_memory_v2_vs_v1`, paired bootstrap across 64 aligned items confirms a statistically significant `+15.62 pp` shift (`95% CI [+4.69 pp, +26.56 pp]`, `p = 0.0090`).
 
 ---
 

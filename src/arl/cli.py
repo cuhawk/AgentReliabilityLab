@@ -404,6 +404,11 @@ def version() -> None:
     click.echo(f"arl {__version__}")
 
 
+from arl.bench_audit import bench_audit_command  # noqa: E402
+
+cli.add_command(bench_audit_command, name="bench-audit")
+
+
 def main() -> None:
     cli()
 

@@ -1,0 +1,31 @@
+{
+  "runs": [
+    {
+      "run_label": "longmemeval_s_v04",
+      "dataset": "LongMemEval-S",
+      "schema": "longmemeval",
+      "pinned_commit": "4f8c2a19e3b7",
+      "reproduced_path": "longmemeval_s_repro.jsonl",
+      "expected_total": 60,
+      "claimed_score": 0.8167
+    },
+    {
+      "run_label": "locomo_conv10_v12",
+      "dataset": "LoCoMo-10",
+      "schema": "locomo",
+      "pinned_commit": "9a31d0c85f2e",
+      "reproduced_path": "locomo_10_repro.jsonl",
+      "expected_total": 50,
+      "claimed_score": 0.76
+    },
+    {
+      "run_label": "rag_memory_v2_vs_v1",
+      "dataset": "AgentMemory-RAG-64",
+      "schema": "generic",
+      "pinned_commit": "c72e8b4011ad",
+      "baseline_path": "generic_rag_baseline_v1.jsonl",
+      "reproduced_path": "generic_rag_repro_v2.jsonl",
+      "expected_total": 64
+    }
+  ]
+}

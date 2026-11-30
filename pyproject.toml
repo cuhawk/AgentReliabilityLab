@@ -41,6 +41,7 @@ dev = [
 [project.scripts]
 arl = "arl.cli:main"
 arl-dashboard = "arl.cli:serve_command_entry"
+bench-audit = "arl.bench_audit:cli_main"
 
 [project.urls]
 Homepage = "https://github.com/agentreliabilitylab/agentreliabilitylab"
