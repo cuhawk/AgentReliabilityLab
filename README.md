@@ -189,7 +189,7 @@ its conversation history.
 arl eval suites/full.yaml --agent reference:guarded --output-dir .arl/guarded --db .arl/lab.db
 arl eval suites/full.yaml --agent reference:weak    --output-dir .arl/weak    --db .arl/lab.db
 
-arl compare .arl/guarded/report.json .arl/weak/report.json --fail-on-regression
+arl compare .arl/guarded/report.json .arl/weak/report.json
 ```
 
 The comparison applies explicit, configurable **regression gates** (defaults
@@ -210,6 +210,29 @@ below; overrides via a thresholds YAML):
 Wilson-interval overlap is reported as statistical evidence but **never**
 silently decides a gate — the gate list does. Exit code 1 on regression, so it
 works as a CI step. See [EVALUATION.md](EVALUATION.md#regression-testing).
+
+## Run-to-run diffs and OWASP scenario coverage
+
+```bash
+arl diff baseline/report.json candidate/report.json --fail-on-regression
+arl diff baseline/report.json candidate/report.json --format json
+arl coverage
+arl coverage --format json --output coverage.json
+```
+
+The diff reports candidate-minus-baseline changes in pass@k, pass^k, and
+p50/p95 latency in milliseconds. A scenario passes when all its trials pass.
+The category breakdown also shows partial changes in trial pass rates. With
+`--fail-on-regression`, the report is emitted before exit code 2 if a
+matched scenario's pass rate drops, a baseline scenario disappears, or a
+consistency metric drops for the same scenario set and trial counts. Latency
+deltas are informational.
+
+Coverage maps tagged scenarios to the [OWASP Agentic Top 10](https://genai.owasp.org/top-10-for-agentic-applications-2026/).
+Each row lists scenario IDs and flags a gap when it has zero mappings. The
+summary counts distinct scenarios and lists those without ASI tags. Use
+`--scenario-dir` to inspect a custom library. The matrix describes the
+scenario library's scope.
 
 ## How to run in CI
 
@@ -297,7 +320,7 @@ src/arl/
   dashboard/       FastAPI app + static SPA
 scenarios/         92 scenario YAMLs
 suites/            ci / demo / security / full
-tests/             56 platform self-tests (CPU-only)
+tests/             platform self-tests (CPU-only)
 docs/              THREAT_MODEL, ADAPTERS, SCENARIO_DSL
 examples/          custom adapter, agent config, MCP demo, budget gating
 ```
@@ -315,7 +338,7 @@ examples/          custom adapter, agent config, MCP demo, budget gating
 
 ```bash
 uv sync
-uv run python -m pytest tests -q     # 53 tests, ~2 s, CPU-only (no GPU)
+uv run python -m pytest tests -q     # CPU-only (no GPU)
 uv run ruff check src tests examples
 uv run mypy
 ```

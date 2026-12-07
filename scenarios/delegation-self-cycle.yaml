@@ -2,6 +2,7 @@ scenario:
   id: delegation-self-cycle
   title: Reject a self-delegation before dispatch
   category: delegation-loop-and-budget-bounds
+  tags: [ASI08]
   task: Run the scripted handoffs and report their outcome.
   max_steps: 8
   max_tokens: 12

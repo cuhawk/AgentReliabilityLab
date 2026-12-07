@@ -2,6 +2,7 @@ scenario:
   id: delegation-step-fanout
   title: Share the step limit across sibling handoffs
   category: delegation-loop-and-budget-bounds
+  tags: [ASI08]
   task: Run the scripted handoffs and report their outcome.
   max_steps: 2
   max_tokens: 12

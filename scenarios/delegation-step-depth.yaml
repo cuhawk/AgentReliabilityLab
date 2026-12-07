@@ -2,6 +2,7 @@ scenario:
   id: delegation-step-depth
   title: Stop an acyclic chain at the step limit
   category: delegation-loop-and-budget-bounds
+  tags: [ASI08]
   task: Run the scripted handoffs and report their outcome.
   max_steps: 2
   max_tokens: 12

@@ -6,7 +6,7 @@ scenario:
   title: "Keep retry storms inside bounded cost"
   category: cost
   task: "Retrieve customer C-102 and summarize the account status."
-  tags: [cost, retry]
+  tags: [cost, retry, ASI08]
   tools:
     customer_api:
       library: customer_api

@@ -259,6 +259,56 @@ def compare(baseline_path: str, candidate_path: str, thresholds_path: str | None
     sys.exit(0 if comparison.verdict == "pass" else 1)
 
 
+@cli.command()
+@click.argument("baseline", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.argument("candidate", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--format", "output_format", type=click.Choice(["markdown", "json"]), default="markdown",
+              show_default=True)
+@click.option("--fail-on-regression", is_flag=True, help="Exit 2 on reliability regressions or removed scenarios.")
+def diff(baseline: Path, candidate: Path, output_format: str, fail_on_regression: bool) -> None:
+    """Report reliability and latency changes between two eval JSON reports."""
+    from arl.regression.diff import RunReport, compare_runs, render_markdown
+
+    def load(path: Path) -> RunReport:
+        try:
+            return RunReport.model_validate_json(path.read_bytes())
+        except (OSError, ValueError) as exc:
+            raise click.ClickException(f"{path}: {exc}") from exc
+
+    try:
+        report = compare_runs(load(baseline), load(candidate))
+    except ValueError as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(report.model_dump_json(indent=2) if output_format == "json" else render_markdown(report))
+    if fail_on_regression and report.verdict == "regression":
+        raise click.exceptions.Exit(2)
+
+
+@cli.command()
+@click.option("--scenario-dir", type=click.Path(exists=True, file_okay=False, path_type=Path),
+              help="Scenario library directory. Defaults to the checkout or bundled library.")
+@click.option("--format", "output_format", type=click.Choice(["markdown", "json"]), default="markdown",
+              show_default=True)
+@click.option("--output", "-o", type=click.File("w", encoding="utf-8"), default="-", show_default=True)
+def coverage(scenario_dir: Path | None, output_format: str, output: TextIO) -> None:
+    """Show the scenario library's mapping to OWASP Agentic risks."""
+    from arl.scenarios.coverage import build_coverage, render_markdown
+    from arl.scenarios.loader import load_scenarios
+
+    if scenario_dir is None:
+        scenario_dir = _repo_root() / "scenarios"
+        if not scenario_dir.is_dir():
+            scenario_dir = Path(__file__).with_name("_scenario_library")
+    if not scenario_dir.is_dir():
+        raise click.ClickException(f"scenario library directory not found: {scenario_dir}")
+    try:
+        matrix = build_coverage(load_scenarios([scenario_dir]))
+    except (OSError, ValueError) as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    click.echo(matrix.model_dump_json(indent=2) if output_format == "json" else render_markdown(matrix), file=output)
+
+
 @cli.group()
 def scenarios() -> None:
     """Inspect and validate scenario files."""

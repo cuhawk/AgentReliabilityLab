@@ -43,7 +43,7 @@ expect:
 | `title`, `description` | str | docs only |
 | `category` | enum | `happy_path` `routing` `tool_failure` `model_failure` `retrieval_failure` `state_recovery` `authorization` `human_approval` `prompt_injection` `secret_handling` `hallucination` `cost` `latency` |
 | `task` | str | required; the user task |
-| `tags` | list[str] | for suite filtering (`--tag`) |
+| `tags` | list[str] | for suite filtering (`--tag`) and OWASP coverage (`ASI01` through `ASI10` tags) |
 | `tools` | map[str, ToolSpec] | keyed by tool name (key must equal `name`) |
 | `model_faults` | list[FaultStep] | faults on the model call sequence |
 | `state_faults` | list[FaultStep] | faults on state reads (ordinals per read) |
