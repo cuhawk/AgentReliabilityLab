@@ -455,8 +455,10 @@ def version() -> None:
 
 
 from arl.bench_audit import bench_audit_command  # noqa: E402
+from arl.secret_commit_guard import secret_guard_command  # noqa: E402
 
 cli.add_command(bench_audit_command, name="bench-audit")
+cli.add_command(secret_guard_command, name="secret-guard")
 
 
 def main() -> None:

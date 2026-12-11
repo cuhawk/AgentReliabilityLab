@@ -59,6 +59,28 @@ In `longmemeval_s_v04`, 4 silently dropped items and 4 timed-out items inflated 
 
 ---
 
+## Agent Secret-Commit & Prompt-Telemetry Leakage Guardrail (`secret-guard`)
+
+Modeled on the two-stage leakage chain documented in serverless AI postmortems (coding-agent credential commits into public repositories exposing stored prompt-sample telemetry), **`SecretCommitGuard`** (`src/arl/secret_commit_guard.py` / `arl secret-guard`) provides fail-closed blocking and deterministic SHA-256 fingerprint redaction across two surfaces:
+
+- **Coding-agent staged diffs** (`scan_staged_diff`) — scans added lines and multi-line string concatenations for provider credentials (`hf_...` Hugging Face, AWS `AKIA...`, OpenAI `sk-...`, Anthropic `sk-ant-...`, GitHub `ghp_`/`github_pat_`, Together `tgp_v1_`), PEM private keys, contextual high-entropy secrets, synthetic canaries, and Base64 / URL-encoded / concatenated obfuscations, while allowing pure secret-removal diffs (`-` lines).
+- **Prompt-sample telemetry exports** (`scan_prompt_telemetry`) — recursively inspects structured JSON prompt/completion records (`messages`, `tool_outputs`, `headers`, `metadata`) and fails closed on unredacted leaks, malformed JSON, or oversized payloads.
+
+```bash
+# Gate a coding-agent staged diff or prompt-telemetry export in CI
+uv run arl secret-guard --diff staged.diff --json-out
+uv run arl secret-guard --telemetry prompt_export.json --canary arl-canary-prod01
+
+# Run the reproducible 60-case adversarial leakage simulation (600 timed evals)
+uv run python benchmarks/run_secret_leakage_sim.py --rounds 10 \
+  --out-json benchmarks/secret_leakage_sim_report.json \
+  --out-md benchmarks/secret_leakage_sim_report.md
+```
+
+Verified offline simulation ([`benchmarks/secret_leakage_sim_report.md`](benchmarks/secret_leakage_sim_report.md)): **30/30 attacks blocked** (`15/15` staged diffs + `15/15` prompt-telemetry exports), **30/30 benign cases allowed** (**100.00% precision**, **100.00% recall**, **0.00% FPR**, **0 post-redaction raw secret leaks**), at **0.0217 ms p50** and **0.0462 ms p99** across 600 timed evaluations.
+
+---
+
 ## What is tested
 
 **92 scenarios across 17 categories** ship with the repo (all offline, all
